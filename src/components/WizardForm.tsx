@@ -1,74 +1,121 @@
-import React from 'react';
-import { Box, Button, Typography, Paper, Stepper, Step, StepLabel } from '@mui/material';
+import React, { useState } from "react";
+import {
+  Box,
+  Typography,
+  Paper,
+  Stepper,
+  Step,
+  StepLabel,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
 
-import { PersonalInfo, AddressInfo, ReviewSubmit } from './FormSteps';
-import { useWizardForm } from '../context/FormContext';
+import { PersonalInfo, AddressInfo, ReviewSubmit } from "./FormSteps";
+import { useWizardForm, type FormData } from "../context/FormContext";
 
-const steps = ['Personal Information', 'Address Details', 'Review & Submit'];
+const steps = ["Personal Information", "Address Details", "Review & Submit"];
 
 // Switch statement to render the correct component
 const getStepContent = (step: number) => {
   switch (step) {
-    case 0: return <PersonalInfo />;
-    case 1: return <AddressInfo />;
-    case 2: return <ReviewSubmit />;
-    default: return 'Unknown step';
+    case 0:
+      return <PersonalInfo />;
+    case 1:
+      return <AddressInfo />;
+    case 2:
+      return <ReviewSubmit />;
+    default:
+      return "Unknown step";
   }
 };
 
 const WizardForm: React.FC = () => {
   const { state, dispatch } = useWizardForm();
 
-  const handleNext = () => {
-    if (state.step === steps.length - 1) {
-      // Handle Final Submission here
-      console.log('Form Submitted with data:', state.data);
-      alert('Form Submitted successfully! Check console for data.');
-      dispatch({ type: 'RESET' });
-    } else {
-      dispatch({ type: 'NEXT_STEP' });
-    }
-  };
+  // State to hold all submitted forms
+  const [submissions, setSubmissions] = useState<FormData[]>([]);
 
-  const handleBack = () => {
-    dispatch({ type: 'PREVIOUS_STEP' });
+  // We will pass this function down to the ReviewSubmit component
+  // so it can trigger the final save.
+  const handleFinalSubmit = () => {
+    // 1. Add current form data to our submissions array
+    setSubmissions((prev) => [...prev, state.data]);
+
+    // 2. Reset the form back to step 0
+    dispatch({ type: "RESET" });
   };
 
   return (
-    <Paper elevation={3} sx={{ p: 4, maxWidth: 600, mx: 'auto', mt: 4 }}>
-      <Typography variant="h4" align="center" gutterBottom>
-        Checkout Wizard
-      </Typography>
-      
-      <Stepper activeStep={state.step} sx={{ mb: 4 }}>
-        {steps.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+    <Box sx={{ maxWidth: 800, mx: "auto", mt: 4, mb: 8 }}>
+      {/* --- THE WIZARD FORM --- */}
+      <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
+        <Typography variant="h4" align="center" gutterBottom>
+          Checkout Wizard
+        </Typography>
 
-      <Box sx={{ mb: 4 }}>
-        {getStepContent(state.step)}
-      </Box>
+        <Stepper activeStep={state.step} sx={{ mb: 4 }}>
+          {steps.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
 
-      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-        <Button 
-          disabled={state.step === 0} 
-          onClick={handleBack} 
-          variant="outlined"
-        >
-          Back
-        </Button>
-        <Button 
-          variant="contained" 
-          color="primary" 
-          onClick={handleNext}
-        >
-          {state.step === steps.length - 1 ? 'Submit' : 'Next'}
-        </Button>
-      </Box>
-    </Paper>
+        <Box>
+          {/* If we are on the final step, we clone the component to pass our custom submit handler */}
+          {state.step === 2 ? (
+            <ReviewSubmit onFinalSubmit={handleFinalSubmit} />
+          ) : (
+            getStepContent(state.step)
+          )}
+        </Box>
+      </Paper>
+
+      {/* --- THE SUBMISSIONS TABLE (Appears below the form) --- */}
+      {submissions.length > 0 && (
+        <Paper elevation={3} sx={{ p: 4 }}>
+          <Typography variant="h5" gutterBottom>
+            Submitted Data History
+          </Typography>
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
+                  <TableCell>
+                    <strong>Name</strong>
+                  </TableCell>
+                  <TableCell>
+                    <strong>Email</strong>
+                  </TableCell>
+                  <TableCell>
+                    <strong>City</strong>
+                  </TableCell>
+                  <TableCell>
+                    <strong>Zip Code</strong>
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {submissions.map((row, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      {row.firstName} {row.lastName}
+                    </TableCell>
+                    <TableCell>{row.email}</TableCell>
+                    <TableCell>{row.city}</TableCell>
+                    <TableCell>{row.zip}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+      )}
+    </Box>
   );
 };
 
